@@ -3,7 +3,7 @@ module github.com/vahidei/rcd-shared/go/record_control
 go 1.26
 
 require (
-	github.com/vahidei/rcd-contracts/gen/go v1.0.26
+	github.com/vahidei/rcd-contracts/gen/go v1.0.27
 	google.golang.org/grpc v1.83.0
 	google.golang.org/protobuf v1.36.12
 	gorm.io/gorm v1.31.2

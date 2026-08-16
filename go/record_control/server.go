@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -257,6 +258,61 @@ func (m *Module) List(ctx context.Context, req *recordcontrolv1.ListRequest) (*r
 
 	slog.DebugContext(ctx, "records listed", "table", s.Table, "count", len(response.Records), "has_next", response.NextCursor != "", "has_previous", response.PreviousCursor != "")
 	return response, nil
+}
+
+func (m *Module) Tables(
+	ctx context.Context,
+	_ *recordcontrolv1.TablesRequest,
+) (*recordcontrolv1.TablesResponse, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	tables := make(
+		[]*recordcontrolv1.Table,
+		0,
+		len(m.tables),
+	)
+
+	for _, s := range m.tables {
+		fields := make(
+			[]string,
+			0,
+			len(s.Fields),
+		)
+
+		for _, field := range s.Fields {
+			if field.DBName == "" {
+				continue
+			}
+
+			fields = append(fields, field.DBName)
+		}
+
+		tables = append(
+			tables,
+			&recordcontrolv1.Table{
+				Name:   s.Table,
+				Fields: fields,
+			},
+		)
+	}
+
+	sort.Slice(
+		tables,
+		func(i, j int) bool {
+			return tables[i].GetName() < tables[j].GetName()
+		},
+	)
+
+	slog.DebugContext(
+		ctx,
+		"record control tables requested",
+		"count", len(tables),
+	)
+
+	return &recordcontrolv1.TablesResponse{
+		Tables: tables,
+	}, nil
 }
 
 func applyFilter(tx *gorm.DB, s *schema.Schema, filter *recordcontrolv1.Filter) (*gorm.DB, error) {
