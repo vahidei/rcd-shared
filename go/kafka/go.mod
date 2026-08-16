@@ -1,4 +1,4 @@
-module github.com/vahidei/rcd-shared/go
+module github.com/vahidei/rcd-shared/go/kafka
 
 go 1.26
 
