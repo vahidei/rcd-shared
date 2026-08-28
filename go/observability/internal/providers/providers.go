@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
-	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	sdkresource "go.opentelemetry.io/otel/sdk/resource"
@@ -16,8 +14,8 @@ import (
 
 type Config struct {
 	TraceExporter  sdktrace.SpanExporter
-	MetricExporter *otlpmetricgrpc.Exporter
-	LogExporter    *otlploggrpc.Exporter
+	MetricExporter sdkmetric.Exporter
+	LogExporter    sdklog.Exporter
 	Resource       *sdkresource.Resource
 	SampleRatio    float64
 	BatchTimeout   time.Duration
