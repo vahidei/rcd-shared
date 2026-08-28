@@ -7,6 +7,9 @@ import (
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
+	"go.opentelemetry.io/otel/sdk/log"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	"go.opentelemetry.io/otel/sdk/trace"
 )
 
 type Config struct {
@@ -16,9 +19,9 @@ type Config struct {
 }
 
 type Set struct {
-	Traces  *otlptracegrpc.Exporter
-	Metrics *otlpmetricgrpc.Exporter
-	Logs    *otlploggrpc.Exporter
+	Traces  trace.SpanExporter
+	Metrics sdkmetric.Exporter
+	Logs    log.Exporter
 }
 
 func New(ctx context.Context, cfg Config) (*Set, error) {
