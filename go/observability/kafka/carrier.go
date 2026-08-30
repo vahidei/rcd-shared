@@ -3,6 +3,7 @@ package kafka
 import (
 	"context"
 
+	"github.com/vahidei/rcd-shared/go/observability"
 	"go.opentelemetry.io/otel/propagation"
 )
 
@@ -32,6 +33,13 @@ func (c Carrier) Keys() []string {
 
 func Inject(ctx context.Context, p propagation.TextMapPropagator, carrier propagation.TextMapCarrier) {
 	p.Inject(ctx, carrier)
+}
+
+func InjectContext(ctx context.Context, obs *observability.Observability, carrier propagation.TextMapCarrier) {
+	if obs == nil {
+		return
+	}
+	Inject(ctx, obs.Propagator(), carrier)
 }
 
 func Extract(ctx context.Context, p propagation.TextMapPropagator, carrier propagation.TextMapCarrier) context.Context {
