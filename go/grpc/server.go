@@ -46,3 +46,8 @@ func NewServer(cfg ServerConfig) (*Server, error) {
 func (s *Server) Start() error {
 	return s.Serve(s.listener)
 }
+
+// Addr returns the server's network listener address.
+func (s *Server) Addr() net.Addr {
+	return s.listener.Addr()
+}
