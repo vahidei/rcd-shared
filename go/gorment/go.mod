@@ -1,4 +1,4 @@
-module github.com/vahidei/rcd-shared/gorment
+module github.com/vahidei/rcd-shared/go/gorment
 
 go 1.26
 
