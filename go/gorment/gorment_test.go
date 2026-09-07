@@ -31,7 +31,7 @@ func TestQueryImmutability(t *testing.T) {
 		t.Errorf("expected q3.sorts to have 1 element, got %d", len(q3.sorts))
 	}
 
-	q4 := q3.Paginate(PaginationParams{Page: 1, PageSize: 10})
+	q4 := q3.Paginate(PaginationParams{Page: 1, Limit: 10})
 	if q3.pagination != nil {
 		t.Errorf("expected q3.pagination to be nil")
 	}

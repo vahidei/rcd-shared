@@ -7,13 +7,13 @@ import (
 )
 
 type PaginationParams struct {
-	Page     int
-	PageSize int
+	Page  int
+	Limit int
 }
 
 type PaginationMeta struct {
 	Page       int
-	PageSize   int
+	Limit      int
 	Total      int64
 	TotalPages int
 	HasNext    bool
@@ -40,11 +40,11 @@ func (q *Query[T]) findPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 	if params.Page < 1 {
 		params.Page = 1
 	}
-	if params.PageSize < 1 {
-		params.PageSize = 20
+	if params.Limit < 1 {
+		params.Limit = 20
 	}
-	if params.PageSize > 1000 {
-		params.PageSize = 1000
+	if params.Limit > 1000 {
+		params.Limit = 1000
 	}
 
 	var total int64
@@ -53,14 +53,14 @@ func (q *Query[T]) findPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 		return errDB(db, err)
 	}
 
-	result := db.Offset((params.Page - 1) * params.PageSize).Limit(params.PageSize).Find(dest)
+	result := db.Offset((params.Page - 1) * params.Limit).Limit(params.Limit).Find(dest)
 	if result.Error != nil {
 		return result
 	}
 
 	var totalPages int
 	if total > 0 {
-		totalPages = int((total + int64(params.PageSize) - 1) / int64(params.PageSize))
+		totalPages = int((total + int64(params.Limit) - 1) / int64(params.Limit))
 	} else {
 		totalPages = 0
 	}
@@ -71,7 +71,7 @@ func (q *Query[T]) findPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 	q.meta = QueryMeta{
 		Pagination: &PaginationMeta{
 			Page:       params.Page,
-			PageSize:   params.PageSize,
+			Limit:      params.Limit,
 			Total:      total,
 			TotalPages: totalPages,
 			HasNext:    hasNext,

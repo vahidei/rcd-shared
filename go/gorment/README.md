@@ -18,6 +18,6 @@ gorment.With[User](db).
         gorment.FilterRule{Field: "age", Operator: "gte", Value: 18},
     ).
     SortByString("-created_at,name").
-    Paginate(gorment.PaginationParams{Page: 1, PageSize: 10}).
+    Paginate(gorment.PaginationParams{Page: 1, Limit: 10}).
     Find(&users)
 ```
