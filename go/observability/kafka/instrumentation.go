@@ -9,7 +9,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-const instrumentationScope = "platform/observability/kafka"
+const instrumentationScope = "rcd/observability/kafka"
 
 func StartProducer(ctx context.Context, obs *observability.Observability, topic string) (context.Context, trace.Span) {
 	return obs.Tracer(instrumentationScope).Start(ctx, "send "+topic,
