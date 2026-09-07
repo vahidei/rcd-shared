@@ -21,8 +21,10 @@ type PaginationMeta struct {
 }
 
 type CursorMeta struct {
-	NextCursor string
-	HasNext    bool
+	NextCursor string `json:"next_cursor,omitempty"`
+	PrevCursor string `json:"prev_cursor,omitempty"`
+	HasNext    bool   `json:"has_next"`
+	HasPrev    bool   `json:"has_prev"`
 }
 
 type QueryMeta struct {

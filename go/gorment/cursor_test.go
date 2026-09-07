@@ -191,7 +191,7 @@ func TestBuildCursorCondition(t *testing.T) {
 	}
 	values := []any{"2026-01-01", 42}
 
-	cond, args := buildCursorCondition(nil, sorts, values)
+	cond, args := buildCursorCondition(nil, sorts, values, false)
 
 	expectedCond := "(`created_at` < ?) OR (`created_at` = ? AND `id` > ?)"
 	if cond != expectedCond {
@@ -202,6 +202,24 @@ func TestBuildCursorCondition(t *testing.T) {
 	}
 }
 
+func TestBuildCursorConditionPrev(t *testing.T) {
+	sorts := []SortRule{
+		{Field: "created_at", Descending: true},
+		{Field: "id", Descending: false},
+	}
+	values := []any{"2026-01-01", 42}
+
+	cond, args := buildCursorCondition(nil, sorts, values, true)
+
+	expectedCond := "(`created_at` > ?) OR (`created_at` = ? AND `id` < ?)"
+	if cond != expectedCond {
+		t.Errorf("buildCursorCondition prev cond = %q; want %q", cond, expectedCond)
+	}
+	if len(args) != 3 || args[0] != "2026-01-01" || args[1] != "2026-01-01" || args[2] != 42 {
+		t.Errorf("buildCursorCondition prev args = %v; want ['2026-01-01', '2026-01-01', 42]", args)
+	}
+}
+
 func TestBuildCursorConditionWithNull(t *testing.T) {
 	sorts := []SortRule{
 		{Field: "deleted_at", Descending: false},
@@ -209,7 +227,7 @@ func TestBuildCursorConditionWithNull(t *testing.T) {
 	}
 	values := []any{nil, 10}
 
-	cond, args := buildCursorCondition(nil, sorts, values)
+	cond, args := buildCursorCondition(nil, sorts, values, false)
 
 	if !strings.Contains(cond, "`deleted_at` IS NOT NULL") {
 		t.Errorf("expected IS NOT NULL in condition for nil value, got %q", cond)

@@ -16,6 +16,7 @@ import (
 type CursorParams struct {
 	Cursor string
 	Limit  int
+	IsPrev bool
 }
 
 type cursorData struct {
@@ -34,6 +35,8 @@ func (q *Query[T]) findCursorPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 		params.Limit = 1000
 	}
 
+	isPrev := params.IsPrev
+
 	sorts := make([]SortRule, len(q.sorts))
 	copy(sorts, q.sorts)
 
@@ -41,11 +44,6 @@ func (q *Query[T]) findCursorPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 
 	if len(sorts) == 0 {
 		sorts = []SortRule{{Field: pkField, Descending: false}}
-		var err error
-		db, err = applySorts(db, sorts)
-		if err != nil {
-			return errDB(db, err)
-		}
 	} else {
 		hasPK := false
 		for _, s := range sorts {
@@ -55,14 +53,19 @@ func (q *Query[T]) findCursorPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 			}
 		}
 		if !hasPK && pkField != "" {
-			tieBreaker := SortRule{Field: pkField, Descending: false}
-			sorts = append(sorts, tieBreaker)
-			var err error
-			db, err = applySorts(db, []SortRule{tieBreaker})
-			if err != nil {
-				return errDB(db, err)
-			}
+			sorts = append(sorts, SortRule{Field: pkField, Descending: false})
 		}
+	}
+
+	querySorts := sorts
+	if isPrev {
+		querySorts = invertSorts(sorts)
+	}
+
+	var err error
+	db, err = applySorts(db, querySorts)
+	if err != nil {
+		return errDB(db, err)
 	}
 
 	if params.Cursor != "" {
@@ -79,7 +82,7 @@ func (q *Query[T]) findCursorPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 			return errDB(db, err)
 		}
 
-		condition, values := buildCursorCondition(db, sorts, coercedValues)
+		condition, values := buildCursorCondition(db, sorts, coercedValues, isPrev)
 		db = db.Where(condition, values...)
 	}
 
@@ -89,39 +92,86 @@ func (q *Query[T]) findCursorPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 		return result
 	}
 
-	hasNext := len(rows) > params.Limit
-	if hasNext {
-		rows = rows[:params.Limit]
+	var hasNext, hasPrev bool
+	if isPrev {
+		hasPrev = len(rows) > params.Limit
+		hasNext = params.Cursor != ""
+		if hasPrev {
+			rows = rows[:params.Limit]
+		}
+		reverseSlice(rows)
+	} else {
+		hasNext = len(rows) > params.Limit
+		hasPrev = params.Cursor != ""
+		if hasNext {
+			rows = rows[:params.Limit]
+		}
 	}
+
 	*dest = rows
 
-	next := ""
-	if hasNext && len(rows) > 0 {
-		values, err := extractSortValues(rows[len(rows)-1], sorts)
-		if err != nil {
-			return errDB(result, err)
+	var nextCursor, prevCursor string
+	if len(rows) > 0 {
+		if hasNext {
+			nextValues, err := extractSortValues(rows[len(rows)-1], sorts)
+			if err != nil {
+				return errDB(result, err)
+			}
+			nextCursor, err = encodeCursor(cursorData{Values: nextValues})
+			if err != nil {
+				return errDB(result, err)
+			}
 		}
-		next, err = encodeCursor(cursorData{Values: values})
-		if err != nil {
-			return errDB(result, err)
+		if hasPrev {
+			prevValues, err := extractSortValues(rows[0], sorts)
+			if err != nil {
+				return errDB(result, err)
+			}
+			prevCursor, err = encodeCursor(cursorData{Values: prevValues})
+			if err != nil {
+				return errDB(result, err)
+			}
 		}
 	}
 
 	q.meta = QueryMeta{
 		Cursor: &CursorMeta{
-			NextCursor: next,
+			NextCursor: nextCursor,
+			PrevCursor: prevCursor,
 			HasNext:    hasNext,
+			HasPrev:    hasPrev,
 		},
 	}
 	return result
 }
 
-func buildCursorCondition(db *gorm.DB, sorts []SortRule, values []any) (string, []any) {
+func invertSorts(sorts []SortRule) []SortRule {
+	inverted := make([]SortRule, len(sorts))
+	for i, s := range sorts {
+		inverted[i] = SortRule{
+			Field:      s.Field,
+			Descending: !s.Descending,
+		}
+	}
+	return inverted
+}
+
+func reverseSlice[T any](s []T) {
+	for i, j := 0, len(s)-1; i < j; i, j = i+1, j-1 {
+		s[i], s[j] = s[j], s[i]
+	}
+}
+
+func buildCursorCondition(db *gorm.DB, sorts []SortRule, values []any, isPrev bool) (string, []any) {
 	parts := make([]string, 0, len(sorts))
 	args := make([]any, 0, len(sorts))
 	for i := range sorts {
+		desc := sorts[i].Descending
+		if isPrev {
+			desc = !desc
+		}
 		cmp := ">"
-		if sorts[i].Descending {
+		if desc {
 			cmp = "<"
 		}
 		conditions := make([]string, 0, i+1)
