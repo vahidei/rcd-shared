@@ -8,8 +8,8 @@ import (
 
 type Query[T any] struct {
 	db         *gorm.DB
-	filters    []FilterRule
-	sorts      []SortRule
+	filters    []*FilterRule
+	sorts      []*SortRule
 	pagination *PaginationParams
 	cursor     *CursorParams
 	meta       QueryMeta
@@ -23,10 +23,10 @@ func (q *Query[T]) clone() *Query[T] {
 	if q == nil {
 		return &Query[T]{}
 	}
-	filtersCopy := make([]FilterRule, len(q.filters))
+	filtersCopy := make([]*FilterRule, len(q.filters))
 	copy(filtersCopy, q.filters)
 
-	sortsCopy := make([]SortRule, len(q.sorts))
+	sortsCopy := make([]*SortRule, len(q.sorts))
 	copy(sortsCopy, q.sorts)
 
 	var paginationCopy *PaginationParams
@@ -51,15 +51,23 @@ func (q *Query[T]) clone() *Query[T] {
 	}
 }
 
-func (q *Query[T]) Filter(rules ...FilterRule) *Query[T] {
+func (q *Query[T]) Filter(rules ...*FilterRule) *Query[T] {
 	c := q.clone()
-	c.filters = append(c.filters, rules...)
+	for _, r := range rules {
+		if r != nil {
+			c.filters = append(c.filters, r)
+		}
+	}
 	return c
 }
 
-func (q *Query[T]) Sort(rules ...SortRule) *Query[T] {
+func (q *Query[T]) Sort(rules ...*SortRule) *Query[T] {
 	c := q.clone()
-	c.sorts = append(c.sorts, rules...)
+	for _, r := range rules {
+		if r != nil {
+			c.sorts = append(c.sorts, r)
+		}
+	}
 	return c
 }
 
@@ -69,16 +77,26 @@ func (q *Query[T]) SortByString(value string) *Query[T] {
 	return c
 }
 
-func (q *Query[T]) Paginate(params PaginationParams) *Query[T] {
+func (q *Query[T]) Paginate(params *PaginationParams) *Query[T] {
 	c := q.clone()
-	c.pagination = &params
+	if params != nil {
+		p := *params
+		c.pagination = &p
+	} else {
+		c.pagination = nil
+	}
 	c.cursor = nil
 	return c
 }
 
-func (q *Query[T]) CursorPaginate(params CursorParams) *Query[T] {
+func (q *Query[T]) CursorPaginate(params *CursorParams) *Query[T] {
 	c := q.clone()
-	c.cursor = &params
+	if params != nil {
+		cp := *params
+		c.cursor = &cp
+	} else {
+		c.cursor = nil
+	}
 	c.pagination = nil
 	return c
 }

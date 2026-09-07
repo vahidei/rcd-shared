@@ -2,6 +2,8 @@ package gorment
 
 import (
 	"testing"
+
+	dataqueryv1 "github.com/vahidei/rcd-contracts/gen/go/api/data_query/v1"
 )
 
 func TestNormalizeField(t *testing.T) {
@@ -99,11 +101,46 @@ func TestQuoteFieldFallback(t *testing.T) {
 	}
 }
 
-func TestSupportedOperatorsMap(t *testing.T) {
-	expectedOps := []string{"eq", "neq", "gt", "gte", "lt", "lte", "in", "not_in", "between", "like", "is_null", "is_not_null"}
-	for _, op := range expectedOps {
-		if _, ok := supportedOperators[op]; !ok {
-			t.Errorf("expected operator %q in supportedOperators map", op)
+func TestFilterOperatorMapping(t *testing.T) {
+	ops := []struct {
+		pbOp  dataqueryv1.FilterOperator
+		strOp string
+	}{
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ, "eq"},
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_NEQ, "neq"},
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_GT, "gt"},
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_GTE, "gte"},
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_LT, "lt"},
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_LTE, "lte"},
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_IN, "in"},
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_NOT_IN, "not_in"},
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_BETWEEN, "between"},
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_LIKE, "like"},
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NULL, "is_null"},
+		{dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NOT_NULL, "is_not_null"},
+	}
+
+	for _, tt := range ops {
+		gotStr := filterOperatorToString(tt.pbOp)
+		if gotStr != tt.strOp {
+			t.Errorf("filterOperatorToString(%v) = %q; want %q", tt.pbOp, gotStr, tt.strOp)
 		}
+
+		gotPb := parseFilterOperator(tt.strOp)
+		if gotPb != tt.pbOp {
+			t.Errorf("parseFilterOperator(%q) = %v; want %v", tt.strOp, gotPb, tt.pbOp)
+		}
+	}
+}
+
+func TestNewFilter(t *testing.T) {
+	f1 := NewFilter("status", "eq", "active")
+	if f1.GetField() != "status" || f1.GetOperator() != dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ || f1.GetValue().GetStringValue() != "active" {
+		t.Errorf("unexpected NewFilter result for string operator: %+v", f1)
+	}
+
+	f2 := NewFilter("age", dataqueryv1.FilterOperator_FILTER_OPERATOR_GTE, 18)
+	if f2.GetField() != "age" || f2.GetOperator() != dataqueryv1.FilterOperator_FILTER_OPERATOR_GTE || f2.GetValue().GetNumberValue() != 18 {
+		t.Errorf("unexpected NewFilter result for enum operator: %+v", f2)
 	}
 }

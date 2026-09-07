@@ -10,14 +10,11 @@ import (
 	"strings"
 	"time"
 
+	dataqueryv1 "github.com/vahidei/rcd-contracts/gen/go/api/data_query/v1"
 	"gorm.io/gorm"
 )
 
-type CursorParams struct {
-	Cursor string
-	Limit  int
-	IsPrev bool
-}
+type CursorParams = dataqueryv1.CursorParams
 
 type cursorData struct {
 	Values []any `json:"values"`
@@ -27,33 +24,35 @@ func (q *Query[T]) findCursorPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 	if dest == nil {
 		return errDB(db, fmt.Errorf("gorment: dest slice pointer cannot be nil"))
 	}
-	params := *q.cursor
-	if params.Limit < 1 {
-		params.Limit = 20
+	params := q.cursor
+	limit := int(params.GetLimit())
+	if limit < 1 {
+		limit = 20
 	}
-	if params.Limit > 1000 {
-		params.Limit = 1000
+	if limit > 1000 {
+		limit = 1000
 	}
 
-	isPrev := params.IsPrev
+	isPrev := params.GetIsPrev()
+	cursorStr := params.GetCursor()
 
-	sorts := make([]SortRule, len(q.sorts))
+	sorts := make([]*SortRule, len(q.sorts))
 	copy(sorts, q.sorts)
 
 	pkField := findPrimaryKeyOrID[T]()
 
 	if len(sorts) == 0 {
-		sorts = []SortRule{{Field: pkField, Descending: false}}
+		sorts = []*SortRule{{Field: pkField, Descending: false}}
 	} else {
 		hasPK := false
 		for _, s := range sorts {
-			if strings.EqualFold(s.Field, pkField) || strings.EqualFold(s.Field, "id") {
+			if strings.EqualFold(s.GetField(), pkField) || strings.EqualFold(s.GetField(), "id") {
 				hasPK = true
 				break
 			}
 		}
 		if !hasPK && pkField != "" {
-			sorts = append(sorts, SortRule{Field: pkField, Descending: false})
+			sorts = append(sorts, &SortRule{Field: pkField, Descending: false})
 		}
 	}
 
@@ -68,8 +67,8 @@ func (q *Query[T]) findCursorPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 		return errDB(db, err)
 	}
 
-	if params.Cursor != "" {
-		cur, err := decodeCursor(params.Cursor)
+	if cursorStr != "" {
+		cur, err := decodeCursor(cursorStr)
 		if err != nil {
 			return errDB(db, err)
 		}
@@ -86,25 +85,25 @@ func (q *Query[T]) findCursorPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 		db = db.Where(condition, values...)
 	}
 
-	rows := make([]T, 0, params.Limit+1)
-	result := db.Limit(params.Limit + 1).Find(&rows)
+	rows := make([]T, 0, limit+1)
+	result := db.Limit(limit + 1).Find(&rows)
 	if result.Error != nil {
 		return result
 	}
 
 	var hasNext, hasPrev bool
 	if isPrev {
-		hasPrev = len(rows) > params.Limit
-		hasNext = params.Cursor != ""
+		hasPrev = len(rows) > limit
+		hasNext = cursorStr != ""
 		if hasPrev {
-			rows = rows[:params.Limit]
+			rows = rows[:limit]
 		}
 		reverseSlice(rows)
 	} else {
-		hasNext = len(rows) > params.Limit
-		hasPrev = params.Cursor != ""
+		hasNext = len(rows) > limit
+		hasPrev = cursorStr != ""
 		if hasNext {
-			rows = rows[:params.Limit]
+			rows = rows[:limit]
 		}
 	}
 
@@ -145,12 +144,18 @@ func (q *Query[T]) findCursorPaginated(db *gorm.DB, dest *[]T) *gorm.DB {
 	return result
 }
 
-func invertSorts(sorts []SortRule) []SortRule {
-	inverted := make([]SortRule, len(sorts))
+func invertSorts(sorts []*SortRule) []*SortRule {
+	inverted := make([]*SortRule, len(sorts))
 	for i, s := range sorts {
-		inverted[i] = SortRule{
-			Field:      s.Field,
-			Descending: !s.Descending,
+		field := ""
+		desc := false
+		if s != nil {
+			field = s.GetField()
+			desc = !s.GetDescending()
+		}
+		inverted[i] = &SortRule{
+			Field:      field,
+			Descending: desc,
 		}
 	}
 	return inverted
@@ -162,11 +167,11 @@ func reverseSlice[T any](s []T) {
 	}
 }
 
-func buildCursorCondition(db *gorm.DB, sorts []SortRule, values []any, isPrev bool) (string, []any) {
+func buildCursorCondition(db *gorm.DB, sorts []*SortRule, values []any, isPrev bool) (string, []any) {
 	parts := make([]string, 0, len(sorts))
 	args := make([]any, 0, len(sorts))
 	for i := range sorts {
-		desc := sorts[i].Descending
+		desc := sorts[i].GetDescending()
 		if isPrev {
 			desc = !desc
 		}
@@ -176,7 +181,7 @@ func buildCursorCondition(db *gorm.DB, sorts []SortRule, values []any, isPrev bo
 		}
 		conditions := make([]string, 0, i+1)
 		for j := 0; j < i; j++ {
-			qField := quoteField(db, sorts[j].Field)
+			qField := quoteField(db, sorts[j].GetField())
 			if values[j] == nil {
 				conditions = append(conditions, qField+" IS NULL")
 			} else {
@@ -184,7 +189,7 @@ func buildCursorCondition(db *gorm.DB, sorts []SortRule, values []any, isPrev bo
 			}
 		}
 
-		qFieldI := quoteField(db, sorts[i].Field)
+		qFieldI := quoteField(db, sorts[i].GetField())
 		if values[i] == nil {
 			if cmp == ">" {
 				conditions = append(conditions, qFieldI+" IS NOT NULL")
@@ -294,7 +299,7 @@ func extractColumnTag(gormTag string) string {
 	return ""
 }
 
-func coerceCursorValues[T any](rawValues []any, sorts []SortRule) ([]any, error) {
+func coerceCursorValues[T any](rawValues []any, sorts []*SortRule) ([]any, error) {
 	var zero T
 	t := reflect.TypeOf(zero)
 	for t != nil && t.Kind() == reflect.Pointer {
@@ -311,7 +316,8 @@ func coerceCursorValues[T any](rawValues []any, sorts []SortRule) ([]any, error)
 			result[i] = nil
 			continue
 		}
-		fieldType, ok := getFieldType(t, s.Field)
+		fieldName := s.GetField()
+		fieldType, ok := getFieldType(t, fieldName)
 		if !ok {
 			result[i] = val
 			continue
@@ -319,7 +325,7 @@ func coerceCursorValues[T any](rawValues []any, sorts []SortRule) ([]any, error)
 
 		coerced, err := coerceValue(val, fieldType)
 		if err != nil {
-			return nil, fmt.Errorf("gorment: invalid cursor value for field %q: %w", s.Field, err)
+			return nil, fmt.Errorf("gorment: invalid cursor value for field %q: %w", fieldName, err)
 		}
 		result[i] = coerced
 	}
@@ -509,7 +515,7 @@ func convertUintKind(n uint64, kind reflect.Kind) any {
 	}
 }
 
-func extractSortValues[T any](record T, sorts []SortRule) ([]any, error) {
+func extractSortValues[T any](record T, sorts []*SortRule) ([]any, error) {
 	rv := reflect.ValueOf(record)
 	for rv.Kind() == reflect.Pointer {
 		if rv.IsNil() {
@@ -522,9 +528,9 @@ func extractSortValues[T any](record T, sorts []SortRule) ([]any, error) {
 	}
 	values := make([]any, len(sorts))
 	for i, sort := range sorts {
-		value, ok := fieldValue(rv, sort.Field)
+		value, ok := fieldValue(rv, sort.GetField())
 		if !ok {
-			return nil, fmt.Errorf("gorment: cannot find field %q in model", sort.Field)
+			return nil, fmt.Errorf("gorment: cannot find field %q in model", sort.GetField())
 		}
 		values[i] = value
 	}

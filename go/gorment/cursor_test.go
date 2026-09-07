@@ -133,7 +133,7 @@ func TestExtractSortValuesPointer(t *testing.T) {
 		Name:          "Bob",
 	}
 
-	sorts := []SortRule{
+	sorts := []*SortRule{
 		{Field: "id", Descending: false},
 		{Field: "name", Descending: true},
 	}
@@ -148,7 +148,7 @@ func TestExtractSortValuesPointer(t *testing.T) {
 }
 
 func TestCoerceCursorValues(t *testing.T) {
-	sorts := []SortRule{
+	sorts := []*SortRule{
 		{Field: "id"},
 		{Field: "created_at"},
 		{Field: "score"},
@@ -185,7 +185,7 @@ func TestCoerceCursorValues(t *testing.T) {
 }
 
 func TestBuildCursorCondition(t *testing.T) {
-	sorts := []SortRule{
+	sorts := []*SortRule{
 		{Field: "created_at", Descending: true},
 		{Field: "id", Descending: false},
 	}
@@ -203,7 +203,7 @@ func TestBuildCursorCondition(t *testing.T) {
 }
 
 func TestBuildCursorConditionPrev(t *testing.T) {
-	sorts := []SortRule{
+	sorts := []*SortRule{
 		{Field: "created_at", Descending: true},
 		{Field: "id", Descending: false},
 	}
@@ -221,7 +221,7 @@ func TestBuildCursorConditionPrev(t *testing.T) {
 }
 
 func TestBuildCursorConditionWithNull(t *testing.T) {
-	sorts := []SortRule{
+	sorts := []*SortRule{
 		{Field: "deleted_at", Descending: false},
 		{Field: "id", Descending: false},
 	}

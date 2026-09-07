@@ -14,7 +14,7 @@ type TestUser struct {
 
 func TestQueryImmutability(t *testing.T) {
 	q1 := With[TestUser](nil)
-	q2 := q1.Filter(FilterRule{Field: "status", Operator: "eq", Value: "active"})
+	q2 := q1.Filter(NewFilter("status", "eq", "active"))
 
 	if len(q1.filters) != 0 {
 		t.Errorf("expected q1.filters to be empty, got %d", len(q1.filters))
@@ -23,7 +23,7 @@ func TestQueryImmutability(t *testing.T) {
 		t.Errorf("expected q2.filters to have 1 element, got %d", len(q2.filters))
 	}
 
-	q3 := q2.Sort(SortRule{Field: "name", Descending: false})
+	q3 := q2.Sort(&SortRule{Field: "name", Descending: false})
 	if len(q2.sorts) != 0 {
 		t.Errorf("expected q2.sorts to be empty, got %d", len(q2.sorts))
 	}
@@ -31,7 +31,7 @@ func TestQueryImmutability(t *testing.T) {
 		t.Errorf("expected q3.sorts to have 1 element, got %d", len(q3.sorts))
 	}
 
-	q4 := q3.Paginate(PaginationParams{Page: 1, Limit: 10})
+	q4 := q3.Paginate(&PaginationParams{Page: 1, Limit: 10})
 	if q3.pagination != nil {
 		t.Errorf("expected q3.pagination to be nil")
 	}
@@ -39,7 +39,7 @@ func TestQueryImmutability(t *testing.T) {
 		t.Errorf("expected q4.pagination to be non-nil")
 	}
 
-	q5 := q4.CursorPaginate(CursorParams{Limit: 5})
+	q5 := q4.CursorPaginate(&CursorParams{Limit: 5})
 	if q5.pagination != nil {
 		t.Errorf("expected CursorPaginate to clear pagination")
 	}

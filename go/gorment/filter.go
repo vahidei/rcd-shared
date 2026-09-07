@@ -5,70 +5,99 @@ import (
 	"reflect"
 	"strings"
 
+	dataqueryv1 "github.com/vahidei/rcd-contracts/gen/go/api/data_query/v1"
+	"google.golang.org/protobuf/types/known/structpb"
 	"gorm.io/gorm"
 )
 
-type FilterRule struct {
-	Field    string
-	Operator string
-	Value    any
+type FilterRule = dataqueryv1.FilterRule
+type FilterOperator = dataqueryv1.FilterOperator
+
+// NewFilter creates a *FilterRule for convenient query building.
+func NewFilter(field string, op any, value any) *FilterRule {
+	var operator dataqueryv1.FilterOperator
+	switch v := op.(type) {
+	case dataqueryv1.FilterOperator:
+		operator = v
+	case string:
+		operator = parseFilterOperator(v)
+	case int32:
+		operator = dataqueryv1.FilterOperator(v)
+	case int:
+		operator = dataqueryv1.FilterOperator(int32(v))
+	}
+
+	var pbVal *structpb.Value
+	if value != nil {
+		norm := normalizeStructValue(value)
+		pbVal, _ = structpb.NewValue(norm)
+	}
+
+	return &FilterRule{
+		Field:    field,
+		Operator: operator,
+		Value:    pbVal,
+	}
 }
 
-var supportedOperators = map[string]struct{}{
-	"eq": {}, "neq": {}, "gt": {}, "gte": {}, "lt": {}, "lte": {},
-	"in": {}, "not_in": {}, "between": {}, "like": {}, "is_null": {}, "is_not_null": {},
-}
-
-func applyFilters(db *gorm.DB, rules []FilterRule) (*gorm.DB, error) {
+func applyFilters(db *gorm.DB, rules []*FilterRule) (*gorm.DB, error) {
 	for _, rule := range rules {
-		field := normalizeField(rule.Field)
-		if field == "" {
-			return db, fmt.Errorf("gorment: invalid filter field %q", rule.Field)
+		if rule == nil {
+			continue
 		}
-		op := strings.ToLower(strings.TrimSpace(rule.Operator))
-		if _, ok := supportedOperators[op]; !ok {
-			return db, fmt.Errorf("gorment: unsupported filter operator %q", rule.Operator)
+		field := normalizeField(rule.GetField())
+		if field == "" {
+			return db, fmt.Errorf("gorment: invalid filter field %q", rule.GetField())
+		}
+		opName := filterOperatorToString(rule.GetOperator())
+		if opName == "" {
+			return db, fmt.Errorf("gorment: unsupported filter operator %v", rule.GetOperator())
+		}
+
+		var rawValue any
+		if rule.GetValue() != nil {
+			rawValue = rule.GetValue().AsInterface()
 		}
 
 		quotedField := quoteField(db, field)
 
-		if rule.Value == nil && op == "eq" {
-			op = "is_null"
-		} else if rule.Value == nil && op == "neq" {
-			op = "is_not_null"
+		if rawValue == nil && opName == "eq" {
+			opName = "is_null"
+		} else if rawValue == nil && opName == "neq" {
+			opName = "is_not_null"
 		}
 
-		switch op {
+		switch opName {
 		case "eq":
-			db = db.Where(quotedField+" = ?", rule.Value)
+			db = db.Where(quotedField+" = ?", rawValue)
 		case "neq":
-			db = db.Where(quotedField+" <> ?", rule.Value)
+			db = db.Where(quotedField+" <> ?", rawValue)
 		case "gt":
-			db = db.Where(quotedField+" > ?", rule.Value)
+			db = db.Where(quotedField+" > ?", rawValue)
 		case "gte":
-			db = db.Where(quotedField+" >= ?", rule.Value)
+			db = db.Where(quotedField+" >= ?", rawValue)
 		case "lt":
-			db = db.Where(quotedField+" < ?", rule.Value)
+			db = db.Where(quotedField+" < ?", rawValue)
 		case "lte":
-			db = db.Where(quotedField+" <= ?", rule.Value)
+			db = db.Where(quotedField+" <= ?", rawValue)
 		case "in", "not_in":
-			values, err := sliceValues(rule.Value)
+			values, err := sliceValues(rawValue)
 			if err != nil {
-				return db, fmt.Errorf("gorment: %s: %w", op, err)
+				return db, fmt.Errorf("gorment: %s: %w", opName, err)
 			}
 			if len(values) == 0 {
-				if op == "in" {
+				if opName == "in" {
 					db = db.Where("1 = 0")
 				}
 				continue
 			}
-			if op == "in" {
+			if opName == "in" {
 				db = db.Where(quotedField+" IN ?", values)
 			} else {
 				db = db.Where(quotedField+" NOT IN ?", values)
 			}
 		case "between":
-			values, err := sliceValues(rule.Value)
+			values, err := sliceValues(rawValue)
 			if err != nil {
 				return db, fmt.Errorf("gorment: between: %w", err)
 			}
@@ -77,7 +106,7 @@ func applyFilters(db *gorm.DB, rules []FilterRule) (*gorm.DB, error) {
 			}
 			db = db.Where(quotedField+" BETWEEN ? AND ?", values[0], values[1])
 		case "like":
-			db = db.Where(quotedField+" LIKE ?", rule.Value)
+			db = db.Where(quotedField+" LIKE ?", rawValue)
 		case "is_null":
 			db = db.Where(quotedField + " IS NULL")
 		case "is_not_null":
@@ -85,6 +114,68 @@ func applyFilters(db *gorm.DB, rules []FilterRule) (*gorm.DB, error) {
 		}
 	}
 	return db, nil
+}
+
+func filterOperatorToString(op dataqueryv1.FilterOperator) string {
+	switch op {
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ, dataqueryv1.FilterOperator_FILTER_OPERATOR_UNSPECIFIED:
+		return "eq"
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_NEQ:
+		return "neq"
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_GT:
+		return "gt"
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_GTE:
+		return "gte"
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_LT:
+		return "lt"
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_LTE:
+		return "lte"
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_IN:
+		return "in"
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_NOT_IN:
+		return "not_in"
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_BETWEEN:
+		return "between"
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_LIKE:
+		return "like"
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NULL:
+		return "is_null"
+	case dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NOT_NULL:
+		return "is_not_null"
+	default:
+		return ""
+	}
+}
+
+func parseFilterOperator(op string) dataqueryv1.FilterOperator {
+	switch strings.ToLower(strings.TrimSpace(op)) {
+	case "eq":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ
+	case "neq":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_NEQ
+	case "gt":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_GT
+	case "gte":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_GTE
+	case "lt":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_LT
+	case "lte":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_LTE
+	case "in":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_IN
+	case "not_in":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_NOT_IN
+	case "between":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_BETWEEN
+	case "like":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_LIKE
+	case "is_null":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NULL
+	case "is_not_null":
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NOT_NULL
+	default:
+		return dataqueryv1.FilterOperator_FILTER_OPERATOR_UNSPECIFIED
+	}
 }
 
 func quoteField(db *gorm.DB, field string) string {
@@ -144,4 +235,45 @@ func sliceValues(value any) ([]any, error) {
 		values[i] = rv.Index(i).Interface()
 	}
 	return values, nil
+}
+
+func normalizeStructValue(v any) any {
+	if v == nil {
+		return nil
+	}
+	switch x := v.(type) {
+	case []byte:
+		return string(x)
+	}
+
+	rv := reflect.ValueOf(v)
+	if !rv.IsValid() {
+		return nil
+	}
+	for rv.Kind() == reflect.Pointer {
+		if rv.IsNil() {
+			return nil
+		}
+		rv = rv.Elem()
+	}
+	switch rv.Kind() {
+	case reflect.Slice, reflect.Array:
+		out := make([]any, rv.Len())
+		for i := 0; i < rv.Len(); i++ {
+			out[i] = normalizeStructValue(rv.Index(i).Interface())
+		}
+		return out
+	case reflect.Map:
+		out := make(map[string]any, rv.Len())
+		iter := rv.MapRange()
+		for iter.Next() {
+			k := iter.Key()
+			if k.Kind() != reflect.String {
+				continue
+			}
+			out[k.String()] = normalizeStructValue(iter.Value().Interface())
+		}
+		return out
+	}
+	return rv.Interface()
 }

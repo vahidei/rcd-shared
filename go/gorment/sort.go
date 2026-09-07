@@ -4,22 +4,23 @@ import (
 	"fmt"
 	"strings"
 
+	dataqueryv1 "github.com/vahidei/rcd-contracts/gen/go/api/data_query/v1"
 	"gorm.io/gorm"
 )
 
-type SortRule struct {
-	Field      string
-	Descending bool
-}
+type SortRule = dataqueryv1.SortRule
 
-func applySorts(db *gorm.DB, rules []SortRule) (*gorm.DB, error) {
+func applySorts(db *gorm.DB, rules []*SortRule) (*gorm.DB, error) {
 	for _, rule := range rules {
-		field := normalizeField(rule.Field)
+		if rule == nil {
+			continue
+		}
+		field := normalizeField(rule.GetField())
 		if field == "" {
-			return db, fmt.Errorf("gorment: invalid sort field %q", rule.Field)
+			return db, fmt.Errorf("gorment: invalid sort field %q", rule.GetField())
 		}
 		direction := "ASC"
-		if rule.Descending {
+		if rule.GetDescending() {
 			direction = "DESC"
 		}
 		quotedField := quoteField(db, field)
@@ -28,8 +29,8 @@ func applySorts(db *gorm.DB, rules []SortRule) (*gorm.DB, error) {
 	return db, nil
 }
 
-func parseSortString(value string) []SortRule {
-	var rules []SortRule
+func parseSortString(value string) []*SortRule {
+	var rules []*SortRule
 	for _, item := range strings.Split(value, ",") {
 		item = strings.TrimSpace(item)
 		if item == "" {
@@ -44,7 +45,7 @@ func parseSortString(value string) []SortRule {
 		}
 		field := strings.TrimSpace(item)
 		if field != "" {
-			rules = append(rules, SortRule{Field: field, Descending: desc})
+			rules = append(rules, &SortRule{Field: field, Descending: desc})
 		}
 	}
 	return rules

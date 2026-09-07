@@ -8,33 +8,33 @@ import (
 func TestParseSortString(t *testing.T) {
 	tests := []struct {
 		input    string
-		expected []SortRule
+		expected []*SortRule
 	}{
 		{
 			input: "-created_at,name",
-			expected: []SortRule{
+			expected: []*SortRule{
 				{Field: "created_at", Descending: true},
 				{Field: "name", Descending: false},
 			},
 		},
 		{
 			input: " - created_at , + name ",
-			expected: []SortRule{
+			expected: []*SortRule{
 				{Field: "created_at", Descending: true},
 				{Field: "name", Descending: false},
 			},
 		},
 		{
-			input: "",
+			input:    "",
 			expected: nil,
 		},
 		{
-			input: ",,,",
+			input:    ",,,",
 			expected: nil,
 		},
 		{
 			input: "+status,-age",
-			expected: []SortRule{
+			expected: []*SortRule{
 				{Field: "status", Descending: false},
 				{Field: "age", Descending: true},
 			},
@@ -50,7 +50,7 @@ func TestParseSortString(t *testing.T) {
 }
 
 func TestApplySortsInvalidField(t *testing.T) {
-	rules := []SortRule{{Field: "col; DROP TABLE"}}
+	rules := []*SortRule{{Field: "col; DROP TABLE"}}
 	_, err := applySorts(nil, rules)
 	if err == nil {
 		t.Errorf("expected error when applying invalid sort field")
