@@ -80,6 +80,7 @@ func (i *instrumenter) recordQuery(ctx context.Context, begin time.Time, sql str
 			attribute.String("db.system", "postgresql"),
 			attribute.String("db.operation", operation),
 			attribute.String("db.name", i.dbName),
+			attribute.String("db.sql", sql),
 		),
 	)
 	defer span.End()
