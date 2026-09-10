@@ -68,6 +68,10 @@ func (h *queryHook) afterQuery(db *gorm.DB) {
 		ctx = context.Background()
 	}
 
+	if shouldSkipQueryTracing(ctx) {
+		return
+	}
+
 	// Get the SQL statement
 	sql := db.Statement.SQL.String()
 	if sql == "" {
