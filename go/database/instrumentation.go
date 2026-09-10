@@ -69,7 +69,13 @@ func (i *instrumenter) recordQuery(ctx context.Context, begin time.Time, sql str
 	operation := extractOperation(sql)
 
 	// Record trace
-	ctx, span := i.tracer.Start(ctx, fmt.Sprintf("db.%s.query", operation),
+	spanName := fmt.Sprintf("db.%s.query", operation)
+
+	if customName := querySpanName(ctx); customName != "" {
+		spanName = customName
+	}
+
+	ctx, span := i.tracer.Start(ctx, spanName,
 		trace.WithAttributes(
 			attribute.String("db.system", "postgresql"),
 			attribute.String("db.operation", operation),

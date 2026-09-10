@@ -83,6 +83,10 @@ func (h *queryHook) afterQuery(db *gorm.DB) {
 		sql = "unknown"
 	}
 
+	if shouldSkipEmptyResult(ctx) && db.RowsAffected == 0 && db.Error == nil {
+		return
+	}
+
 	// Record the query with tracing and metrics
 	h.instrumenter.recordQuery(ctx, startTime, sql, db.RowsAffected, db.Error)
 }
