@@ -278,12 +278,12 @@ func findPKField(t reflect.Type) string {
 					if col := extractColumnTag(tag); col != "" {
 						return col
 					}
-					return sf.Name
+					return toSnakeCase(sf.Name)
 				}
 			}
 		}
 		if strings.EqualFold(sf.Name, "id") {
-			return sf.Name
+			return toSnakeCase(sf.Name)
 		}
 	}
 	return ""
