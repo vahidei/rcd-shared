@@ -4,8 +4,8 @@ github.com/jinzhu/inflection v1.0.0 h1:K317FqzuhWc8YvSVlFMCCUb36O/S9MCKRDI7QkRKD
 github.com/jinzhu/inflection v1.0.0/go.mod h1:h+uFLlag+Qp1Va5pdKtLDYj+kHp5pxUVkryuEj+Srlc=
 github.com/jinzhu/now v1.1.5 h1:/o9tlHleP7gOFmsnYNz3RGnqzefHA47wQpKrrdTIwXQ=
 github.com/jinzhu/now v1.1.5/go.mod h1:d3SSVoowX0Lcu0IBviAWJpolVfI5UJVZZ7cO71lE/z8=
-github.com/vahidei/rcd-contracts/gen/go v1.0.38 h1:AHO8yNtMcclI47eNwMQibbkAY9nFsHCH4dlioRMFcIw=
-github.com/vahidei/rcd-contracts/gen/go v1.0.38/go.mod h1:25s/ngqw9nqFP3DEPS88iztZaXuCqzrou9T3raiQVL4=
+github.com/vahidei/rcd-contracts/gen/go v1.0.39 h1:cZvxO1PwJxozpOaSYWZRzsBZ69BeUPhnGMSmpdudMmY=
+github.com/vahidei/rcd-contracts/gen/go v1.0.39/go.mod h1:25s/ngqw9nqFP3DEPS88iztZaXuCqzrou9T3raiQVL4=
 golang.org/x/text v0.20.0 h1:gK/Kv2otX8gz+wn7Rmb3vT96ZwuoxnQlY+HlJVj7Qug=
 golang.org/x/text v0.20.0/go.mod h1:D4IsuqiFMhST5bX19pQ9ikHC2GsaKyk/oF+pn3ducp4=
 google.golang.org/protobuf v1.36.12 h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=
