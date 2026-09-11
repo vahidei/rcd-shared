@@ -3,7 +3,7 @@ module github.com/vahidei/rcd-shared/go/gorment
 go 1.26
 
 require (
-	github.com/vahidei/rcd-contracts/gen/go v1.0.37
+	github.com/vahidei/rcd-contracts/gen/go v1.0.38
 	google.golang.org/protobuf v1.36.12
 	gorm.io/gorm v1.30.1
 )
