@@ -1,6 +1,7 @@
 package grpc
 
 import (
+	"context"
 	"fmt"
 	"net"
 
@@ -50,4 +51,26 @@ func (s *Server) Start() error {
 // Addr returns the server's network listener address.
 func (s *Server) Addr() net.Addr {
 	return s.listener.Addr()
+}
+
+func (s *Server) GracefulStopContext(ctx context.Context) error {
+	if ctx == nil {
+		return fmt.Errorf("shutdown context cannot be nil")
+	}
+
+	stopped := make(chan struct{})
+
+	go func() {
+		s.GracefulStop()
+		close(stopped)
+	}()
+
+	select {
+	case <-stopped:
+		return nil
+
+	case <-ctx.Done():
+		s.Stop()
+		return ctx.Err()
+	}
 }
