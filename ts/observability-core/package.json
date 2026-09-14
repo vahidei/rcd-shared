@@ -1,11 +1,15 @@
 {
   "name": "@vahidei/observability-core",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Shared OpenTelemetry SDK for TypeScript microservices (NestJS-compatible mirror of go/observability).",
   "type": "module",
   "main": "./dist/src/index.js",
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vahidei/rcd-shared.git"
   },
   "exports": {
     ".": "./dist/src/index.js",
