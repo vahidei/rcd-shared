@@ -1,0 +1,45 @@
+{
+  "name": "@vahidei/observability-core",
+  "version": "0.1.1",
+  "description": "Shared OpenTelemetry SDK for TypeScript microservices (NestJS-compatible mirror of go/observability).",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "exports": {
+    ".": "./dist/src/index.js",
+    "./config": "./dist/src/config.js",
+    "./kafka": "./dist/src/kafka.js",
+    "./propagation": "./dist/src/propagation.js",
+    "./logger": "./dist/src/logger.js",
+    "./testutil": "./dist/src/testutil.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run clean && npm run build && node --test \"./dist/test/*.test.js\""
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.4",
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/api-logs": "^0.222.0",
+    "@opentelemetry/context-async-hooks": "^2.11.0",
+    "@opentelemetry/core": "^2.11.0",
+    "@opentelemetry/exporter-logs-otlp-grpc": "^0.222.0",
+    "@opentelemetry/exporter-metrics-otlp-grpc": "^0.222.0",
+    "@opentelemetry/exporter-trace-otlp-grpc": "^0.222.0",
+    "@opentelemetry/resources": "^2.11.0",
+    "@opentelemetry/sdk-logs": "^0.222.0",
+    "@opentelemetry/sdk-metrics": "^2.11.0",
+    "@opentelemetry/sdk-trace": "^2.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.5.1",
+    "typescript": "^7.0.2"
+  }
+}
