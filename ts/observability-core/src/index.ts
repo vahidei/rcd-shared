@@ -30,11 +30,17 @@ export {
 export { Observability, newObservability, newObservabilityFromEnv } from './observability.js'
 export { ObservabilityLogger, LogSeverity, type LogSeverity as LogSeverityType } from './logger.js'
 export {
+	captureActivePersistedHeaders,
 	defaultCarrierGetter,
 	defaultCarrierSetter,
 	extract,
+	extractPersistedHeaders,
 	inject,
+	injectPersistedHeaders,
 	newPropagator,
+	persistedHeadersCarrier,
+	withPersistedHeaders,
+	type PersistedHeaders,
 	type TextMapCarrier,
 } from './propagation.js'
 export { registerContextManager, unregisterContextManager } from './context-manager.js'

@@ -30,6 +30,14 @@ export {
 	type ObservabilitySource,
 } from './kafka.js'
 export {
+	captureActivePersistedHeaders,
+	extractPersistedHeaders,
+	injectPersistedHeaders,
+	persistedHeadersCarrier,
+	withPersistedHeaders,
+	type PersistedHeaders,
+} from '@vahidei/observability-core'
+export {
 	ObservabilityModuleOptionsToken,
 	OBSERVABILITY_DEFAULT_OPTIONS,
 	type ObservabilityModuleOptions,
