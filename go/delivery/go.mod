@@ -6,7 +6,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/vahidei/rcd-contracts/gen/go v1.0.58
 	github.com/vahidei/rcd-shared/go/grpc v1.0.2
-	github.com/vahidei/rcd-shared/go/kafka v1.0.3
+	github.com/vahidei/rcd-shared/go/kafka v1.0.6
 	github.com/vahidei/rcd-shared/go/observability v1.0.4
 	google.golang.org/grpc v1.83.2
 	google.golang.org/protobuf v1.36.12

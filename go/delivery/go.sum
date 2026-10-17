@@ -29,6 +29,8 @@ github.com/vahidei/rcd-shared/go/grpc v1.0.2 h1:9/lWo4ZzHe2DuxxZW6DMlWCvjP3aAZHG
 github.com/vahidei/rcd-shared/go/grpc v1.0.2/go.mod h1:t4RNW69ZOljUzs9bTai8Oye2ARL09Y29N88hnfHHxR8=
 github.com/vahidei/rcd-shared/go/kafka v1.0.3 h1:fiP2x0ITGu2vM7U3MTJZ+tIxilDFJRZ+h5ta1Ns2Itc=
 github.com/vahidei/rcd-shared/go/kafka v1.0.3/go.mod h1:S9wW6f4Pe4epbwufaBnz3Bz9sVoW1EwRTpNqg3EQUq0=
+github.com/vahidei/rcd-shared/go/kafka v1.0.6 h1:PnuVet45rtcTf3vljDfqMQYHPrECsnNTtGxnUN0Z42g=
+github.com/vahidei/rcd-shared/go/kafka v1.0.6/go.mod h1:S9wW6f4Pe4epbwufaBnz3Bz9sVoW1EwRTpNqg3EQUq0=
 github.com/vahidei/rcd-shared/go/observability v1.0.4 h1:tcBzzzXrqqxc8sUaF7vygOfpheP55QUqs73zBOkfLHs=
 github.com/vahidei/rcd-shared/go/observability v1.0.4/go.mod h1:hs5afOmwLrdZZ3afIrhFABFJqo9GuCCoWvtsVK+MSZQ=
 github.com/xdg-go/pbkdf2 v1.0.0 h1:Su7DPu48wXMwC3bs7MCNG+z4FhcyEuz5dlvchbq0B0c=

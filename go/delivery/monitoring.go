@@ -47,7 +47,7 @@ func NewMonitoringPublisher(
 		SASLMechanism:    cfg.SASLMechanism,
 		Username:         cfg.Username,
 		Password:         cfg.Password,
-	}, obs)
+	}, cfg.Brokers, obs)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create the kafka producer: %w", err)
 	}
@@ -106,7 +106,7 @@ func (p *MonitoringPublisher) publish(ctx context.Context, sourceKey string, eve
 		return
 	}
 
-	if err := p.producer.Publish(ctx, p.brokers, p.topic, []byte(sourceKey), payload); err != nil {
+	if err := p.producer.Publish(ctx, p.topic, []byte(sourceKey), payload); err != nil {
 		p.log.Error("failed to publish the monitoring event", "event", event.GetMonitoringEventType().String(), "error", err)
 	}
 }
