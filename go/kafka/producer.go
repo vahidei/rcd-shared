@@ -17,19 +17,33 @@ type Producer struct {
 	metrics *producerMetrics
 }
 
-func NewProducer(cfg Config, obs *observability.Observability) (*Producer, error) {
+func NewProducer(cfg Config, brokers []string, obs *observability.Observability) (*Producer, error) {
 	dialer, err := NewDialer(cfg)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create kafka dialer: %w", err)
 	}
 
+	if len(brokers) == 0 {
+		return nil, fmt.Errorf("kafka brokers must not be empty")
+	}
+
 	writer := &segmentio.Writer{
+		Addr:     segmentio.TCP(brokers...),
 		Balancer: &segmentio.LeastBytes{},
 		Transport: &segmentio.Transport{
 			Dial: dialer.DialFunc,
 			TLS:  dialer.TLS,
 			SASL: dialer.SASLMechanism,
 		},
+	}
+
+	// Override batching defaults only when explicitly configured.
+	if cfg.BatchTimeout > 0 {
+		writer.BatchTimeout = cfg.BatchTimeout
+	}
+
+	if cfg.BatchSize > 0 {
+		writer.BatchSize = cfg.BatchSize
 	}
 
 	metrics, err := newProducerMetrics(obs)
@@ -44,8 +58,7 @@ func NewProducer(cfg Config, obs *observability.Observability) (*Producer, error
 	}, nil
 }
 
-func (p *Producer) Publish(ctx context.Context, brokers []string, topic string, key, value []byte) error {
-	p.writer.Addr = segmentio.TCP(brokers...)
+func (p *Producer) Publish(ctx context.Context, topic string, key, value []byte) error {
 	startTime := time.Now()
 
 	msg := segmentio.Message{
