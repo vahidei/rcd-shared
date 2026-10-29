@@ -69,41 +69,17 @@ func applyFilters(db *gorm.DB, rules []*FilterRule) (*gorm.DB, error) {
 
 		switch opName {
 		case "eq":
-			if s, ok := rawValue.(string); ok {
-				db = db.Where("LOWER("+quotedField+") = LOWER(?)", s)
-			} else {
-				db = db.Where(quotedField+" = ?", rawValue)
-			}
+			db = db.Where(quotedField+" = ?", rawValue)
 		case "neq":
-			if s, ok := rawValue.(string); ok {
-				db = db.Where("LOWER("+quotedField+") <> LOWER(?)", s)
-			} else {
-				db = db.Where(quotedField+" <> ?", rawValue)
-			}
+			db = db.Where(quotedField+" <> ?", rawValue)
 		case "gt":
-			if s, ok := rawValue.(string); ok {
-				db = db.Where("LOWER("+quotedField+") > LOWER(?)", s)
-			} else {
-				db = db.Where(quotedField+" > ?", rawValue)
-			}
+			db = db.Where(quotedField+" > ?", rawValue)
 		case "gte":
-			if s, ok := rawValue.(string); ok {
-				db = db.Where("LOWER("+quotedField+") >= LOWER(?)", s)
-			} else {
-				db = db.Where(quotedField+" >= ?", rawValue)
-			}
+			db = db.Where(quotedField+" >= ?", rawValue)
 		case "lt":
-			if s, ok := rawValue.(string); ok {
-				db = db.Where("LOWER("+quotedField+") < LOWER(?)", s)
-			} else {
-				db = db.Where(quotedField+" < ?", rawValue)
-			}
+			db = db.Where(quotedField+" < ?", rawValue)
 		case "lte":
-			if s, ok := rawValue.(string); ok {
-				db = db.Where("LOWER("+quotedField+") <= LOWER(?)", s)
-			} else {
-				db = db.Where(quotedField+" <= ?", rawValue)
-			}
+			db = db.Where(quotedField+" <= ?", rawValue)
 		case "in", "not_in":
 			values, err := sliceValues(rawValue)
 			if err != nil {
@@ -115,29 +91,10 @@ func applyFilters(db *gorm.DB, rules []*FilterRule) (*gorm.DB, error) {
 				}
 				continue
 			}
-			allStrings := true
-			for _, v := range values {
-				if _, ok := v.(string); !ok {
-					allStrings = false
-					break
-				}
-			}
-			if allStrings {
-				lowerValues := make([]any, len(values))
-				for i, v := range values {
-					lowerValues[i] = strings.ToLower(v.(string))
-				}
-				if opName == "in" {
-					db = db.Where("LOWER("+quotedField+") IN ?", lowerValues)
-				} else {
-					db = db.Where("LOWER("+quotedField+") NOT IN ?", lowerValues)
-				}
+			if opName == "in" {
+				db = db.Where(quotedField+" IN ?", values)
 			} else {
-				if opName == "in" {
-					db = db.Where(quotedField+" IN ?", values)
-				} else {
-					db = db.Where(quotedField+" NOT IN ?", values)
-				}
+				db = db.Where(quotedField+" NOT IN ?", values)
 			}
 		case "between":
 			values, err := sliceValues(rawValue)
@@ -147,21 +104,12 @@ func applyFilters(db *gorm.DB, rules []*FilterRule) (*gorm.DB, error) {
 			if len(values) != 2 {
 				return db, fmt.Errorf("gorment: between requires exactly 2 values")
 			}
-			if v0, ok0 := values[0].(string); ok0 {
-				if v1, ok1 := values[1].(string); ok1 {
-					db = db.Where("LOWER("+quotedField+") BETWEEN LOWER(?) AND LOWER(?)", v0, v1)
-				} else {
-					db = db.Where(quotedField+" BETWEEN ? AND ?", values[0], values[1])
-				}
-			} else {
-				db = db.Where(quotedField+" BETWEEN ? AND ?", values[0], values[1])
-			}
+			db = db.Where(quotedField+" BETWEEN ? AND ?", values[0], values[1])
 		case "like":
 			value, ok := rawValue.(string)
 			if !ok {
 				return db, fmt.Errorf("gorment: LIKE requires a string value")
 			}
-
 			db = db.Where(quotedField+" ILIKE ?", "%"+value+"%")
 		case "is_null":
 			db = db.Where(quotedField + " IS NULL")
