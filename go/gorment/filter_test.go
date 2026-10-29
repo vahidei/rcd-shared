@@ -133,6 +133,65 @@ func TestFilterOperatorMapping(t *testing.T) {
 	}
 }
 
+func TestParseFilterOperatorCaseInsensitive(t *testing.T) {
+	cases := []struct {
+		input    string
+		expected dataqueryv1.FilterOperator
+	}{
+		// Lowercase
+		{"eq", dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ},
+		{"neq", dataqueryv1.FilterOperator_FILTER_OPERATOR_NEQ},
+		{"gt", dataqueryv1.FilterOperator_FILTER_OPERATOR_GT},
+		{"gte", dataqueryv1.FilterOperator_FILTER_OPERATOR_GTE},
+		{"lt", dataqueryv1.FilterOperator_FILTER_OPERATOR_LT},
+		{"lte", dataqueryv1.FilterOperator_FILTER_OPERATOR_LTE},
+		{"in", dataqueryv1.FilterOperator_FILTER_OPERATOR_IN},
+		{"not_in", dataqueryv1.FilterOperator_FILTER_OPERATOR_NOT_IN},
+		{"between", dataqueryv1.FilterOperator_FILTER_OPERATOR_BETWEEN},
+		{"like", dataqueryv1.FilterOperator_FILTER_OPERATOR_LIKE},
+		{"is_null", dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NULL},
+		{"is_not_null", dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NOT_NULL},
+
+		// Uppercase
+		{"EQ", dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ},
+		{"NEQ", dataqueryv1.FilterOperator_FILTER_OPERATOR_NEQ},
+		{"GT", dataqueryv1.FilterOperator_FILTER_OPERATOR_GT},
+		{"GTE", dataqueryv1.FilterOperator_FILTER_OPERATOR_GTE},
+		{"LT", dataqueryv1.FilterOperator_FILTER_OPERATOR_LT},
+		{"LTE", dataqueryv1.FilterOperator_FILTER_OPERATOR_LTE},
+		{"IN", dataqueryv1.FilterOperator_FILTER_OPERATOR_IN},
+		{"NOT_IN", dataqueryv1.FilterOperator_FILTER_OPERATOR_NOT_IN},
+		{"BETWEEN", dataqueryv1.FilterOperator_FILTER_OPERATOR_BETWEEN},
+		{"LIKE", dataqueryv1.FilterOperator_FILTER_OPERATOR_LIKE},
+		{"IS_NULL", dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NULL},
+		{"IS_NOT_NULL", dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NOT_NULL},
+
+		// Mixed case
+		{"Eq", dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ},
+		{"NeQ", dataqueryv1.FilterOperator_FILTER_OPERATOR_NEQ},
+		{"Gt", dataqueryv1.FilterOperator_FILTER_OPERATOR_GT},
+		{"LiKe", dataqueryv1.FilterOperator_FILTER_OPERATOR_LIKE},
+		{"Is_Null", dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NULL},
+
+		// With leading/trailing spaces
+		{"  eq  ", dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ},
+		{"\tGT\n", dataqueryv1.FilterOperator_FILTER_OPERATOR_GT},
+
+		// Protobuf JSON enum name format (case-insensitive)
+		{"FILTER_OPERATOR_EQ", dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ},
+		{"filter_operator_eq", dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ},
+		{"Filter_Operator_Gt", dataqueryv1.FilterOperator_FILTER_OPERATOR_GT},
+		{"FILTER_OPERATOR_IS_NULL", dataqueryv1.FilterOperator_FILTER_OPERATOR_IS_NULL},
+	}
+
+	for _, tt := range cases {
+		got := parseFilterOperator(tt.input)
+		if got != tt.expected {
+			t.Errorf("parseFilterOperator(%q) = %v; want %v", tt.input, got, tt.expected)
+		}
+	}
+}
+
 func TestNewFilter(t *testing.T) {
 	f1 := NewFilter("status", "eq", "active")
 	if f1.GetField() != "status" || f1.GetOperator() != dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ || f1.GetValue().GetStringValue() != "active" {

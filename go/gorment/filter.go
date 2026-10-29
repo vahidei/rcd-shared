@@ -153,7 +153,14 @@ func filterOperatorToString(op dataqueryv1.FilterOperator) string {
 }
 
 func parseFilterOperator(op string) dataqueryv1.FilterOperator {
-	switch strings.ToLower(strings.TrimSpace(op)) {
+	normalized := strings.ToLower(strings.TrimSpace(op))
+	// Protobuf JSON enum names look like "FILTER_OPERATOR_EQ". Strip that
+	// prefix (case-insensitively) so callers can pass "eq", "EQ",
+	// "Filter_Operator_Eq", "FILTER_OPERATOR_EQ", etc.
+	if strings.HasPrefix(normalized, "filter_operator_") {
+		normalized = strings.TrimPrefix(normalized, "filter_operator_")
+	}
+	switch normalized {
 	case "eq":
 		return dataqueryv1.FilterOperator_FILTER_OPERATOR_EQ
 	case "neq":
