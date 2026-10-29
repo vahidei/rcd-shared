@@ -106,7 +106,12 @@ func applyFilters(db *gorm.DB, rules []*FilterRule) (*gorm.DB, error) {
 			}
 			db = db.Where(quotedField+" BETWEEN ? AND ?", values[0], values[1])
 		case "like":
-			db = db.Where(quotedField+" LIKE ?", rawValue)
+			value, ok := rawValue.(string)
+			if !ok {
+				return db, fmt.Errorf("gorment: LIKE requires a string value")
+			}
+
+			db = db.Where(quotedField+" LIKE ?", "%"+value+"%")
 		case "is_null":
 			db = db.Where(quotedField + " IS NULL")
 		case "is_not_null":
